@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>냉파 렌즈 (최종 완결본)</title>
+    <title>냉파 렌즈 (최종 클린 버전)</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
@@ -30,7 +30,7 @@
             <h1 class="text-2xl font-black text-gray-800 tracking-tight flex items-center gap-2">
                 냉파 렌즈 <i class="fa-solid fa-lemon text-yellow-400"></i>
             </h1>
-            <p class="text-xs text-gray-400 font-medium mt-1">AI가 제안하는 식탁 <span class="text-emerald-500 font-bold bg-emerald-50 px-1 rounded">v2.5 ✨</span></p>
+            <p class="text-xs text-gray-400 font-medium mt-1">AI가 제안하는 식탁 <span class="text-emerald-500 font-bold bg-emerald-50 px-1 rounded">v2.6 ✨</span></p>
         </div>
         <button onclick="openSettings()" class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-gray-100 transition shadow-sm">
             <i class="fa-solid fa-gear"></i>
@@ -146,7 +146,7 @@
             <div class="overflow-y-auto pr-2 pb-2">
                 <div class="bg-blue-50 p-4 rounded-xl mb-6">
                     <p class="text-xs text-blue-800 leading-relaxed font-medium">
-                        현재 사용자님의 최신 전용 API 키(AQ 형식)가 소스에 완벽하게 내장되어 있습니다. 추가 수정이 필요할 때만 입력해주세요. <strong class="text-emerald-600">(v2.5 최신 키 적용)</strong>
+                        현재 사용자님의 최신 전용 API 키(AQ 형식)가 소스에 완벽하게 내장되어 있습니다. 추가 수정이 필요할 때만 입력해주세요. <strong class="text-emerald-600">(v2.6 클린 버전)</strong>
                     </p>
                 </div>
 
@@ -191,7 +191,6 @@
     const IS_CANVAS = window.location.hostname.includes("googleusercontent.com") || window.location.hostname === "";
 
     // --- 핵심 설정 ---
-    // ✅ 새로 제공해주신 최신 AQ 규격 API 키
     const DEFAULT_API_KEY = "AQ.Ab8RN6Iv7DxdRxuj7zMl70MGC1JvctyLmrnZUaOVE5xXCaGL9Q"; 
     let ingredients = [];
     let currentTheme = "상관없음";
@@ -199,16 +198,13 @@
     // --- API 키 관리 ---
     function getApiKey() {
         if (IS_CANVAS) return ""; 
-        let savedKey = localStorage.getItem('gemini_key');
-        return savedKey || DEFAULT_API_KEY;
+        return localStorage.getItem('gemini_key') || DEFAULT_API_KEY;
     }
 
     // --- 🚀 스마트 폴백(Auto-Fallback) 엔진 ---
     async function callGemini(payload) {
         let apiKey = getApiKey();
         
-        // ✅ 캔버스(미리보기) 환경에서는 전용 모델을 써야 인증 에러가 나지 않습니다.
-        // 외부 배포 시에는 가장 안정적인 정식 모델을 사용합니다.
         const modelsToTry = IS_CANVAS 
             ? ["gemini-2.5-flash-preview-09-2025"] 
             : ["gemini-1.5-flash", "gemini-1.5-pro"];
@@ -219,21 +215,15 @@
             try {
                 console.log(`[API 통신 시도] ${model} 모델 사용...`);
                 
-                // 환경과 키 종류에 따라 안전한 전송 방식을 자동 선택
                 let url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-                const headers = {
-                    'Content-Type': 'application/json'
-                };
+                const headers = { 'Content-Type': 'application/json' };
 
                 if (IS_CANVAS) {
-                    // 1. 미리보기(Canvas) 환경: URL 파라미터로 전송
                     url += `?key=${apiKey}`;
                 } else if (apiKey) {
                     if (apiKey.startsWith("AQ")) {
-                        // 2. 신형 AQ 키 (배포 환경): 강력한 보안 규격에 맞춰 헤더(금고) 방식으로 숨겨서 전송
                         headers['x-goog-api-key'] = apiKey;
                     } else {
-                        // 3. 구형 AIza 키 (배포 환경): 기존 방식대로 URL 꼬리표로 전송
                         url += `?key=${apiKey}`;
                     }
                 }
@@ -271,7 +261,6 @@
 
     // --- 초기화 ---
     window.onload = () => {
-        getApiKey(); 
         renderIngredients();
         
         document.getElementById('manualInput').addEventListener('keypress', function (e) {
