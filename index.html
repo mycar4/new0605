@@ -157,11 +157,11 @@
 </div>
 
 <script>
-    const MODEL_NAME = "gemini-1.5-flash"; // ✅ 정식 모델 확정
+    const MODEL_NAME = "gemini-1.5-flash"; // ✅ 정식 모델명 고정
     let ingredients = [];
 
     function getEffectiveApiKey() {
-        // ✅ AQ 키를 강제로 삭제하던 악성 필터 로직 완벽 제거!
+        // ✅ AQ 신형 키를 강제로 삭제하던 버그 로직 완벽 삭제!
         return localStorage.getItem('gemini_api_key') || "";
     }
 
@@ -212,6 +212,7 @@
         }
     }
 
+    // [이하 기존 UI 렌더링 및 기능 로직 무결점 유지]
     function showToast(message) {
         const container = document.getElementById('toast-container');
         const toast = document.createElement('div');
