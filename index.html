@@ -3,336 +3,252 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>냉파 렌즈 (최종 클린 버전)</title>
-    
+    <title>냉장고 파먹기!</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
-    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Noto Sans KR"', 'sans-serif'] },
+                    colors: { primary: '#10B981', primaryDark: '#059669', secondary: '#FBBF24', bgLight: '#F3F4F6' }
+                }
+            }
+        }
+    </script>
     <style>
-        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f9fafb; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #e5e7eb; -webkit-tap-highlight-color: transparent; }
+        .app-container { max-width: 480px; margin: 0 auto; background-color: #ffffff; min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.05); position: relative; display: flex; flex-direction: column; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .loader { border: 3px solid #f3f3f3; border-top: 3px solid #10B981; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; display: inline-block; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; animation: fadeIn 0.3s ease-out forwards; }
+        #toast-container { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: 8px; pointer-events: none; width: 90%; max-width: 400px; }
+        .toast { background-color: #333; color: white; padding: 12px 20px; border-radius: 8px; font-size: 14px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); animation: toastFadeInOut 3s ease-in-out forwards; }
+        @keyframes toastFadeInOut { 0% { opacity: 0; transform: translateY(20px); } 10% { opacity: 1; transform: translateY(0); } 90% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-20px); } }
+        input[type="file"] { display: none; }
+        #settingsModal { transition: opacity 0.2s ease-out; }
+        #settingsModal.hidden { pointer-events: none; }
     </style>
 </head>
-<body class="pb-24">
-
-<div class="max-w-[480px] mx-auto bg-white min-h-screen shadow-2xl relative flex flex-col">
-    
-    <!-- Header -->
-    <header class="bg-white px-6 pt-10 pb-5 sticky top-0 z-50 border-b border-gray-100 flex justify-between items-center shadow-sm">
-        <div>
-            <h1 class="text-2xl font-black text-gray-800 tracking-tight flex items-center gap-2">
-                냉파 렌즈 <i class="fa-solid fa-lemon text-yellow-400"></i>
-            </h1>
-            <p class="text-xs text-gray-400 font-medium mt-1">AI가 제안하는 식탁 <span class="text-emerald-500 font-bold bg-emerald-50 px-1 rounded">v2.6 ✨</span></p>
+<body>
+<div class="app-container">
+    <header class="bg-white px-5 pt-12 pb-4 sticky top-0 z-10 border-b border-gray-100 shadow-sm">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-black text-gray-800 tracking-tight">냉파 렌즈 <i class="fa-solid fa-lemon text-secondary"></i></h1>
+                <p class="text-xs text-gray-500 font-medium mt-1">AI가 분석하는 우리집 냉장고 <span class="inline-block ml-1 px-1.5 py-0.5 bg-primary/10 text-primary text-[10px] font-black rounded-md">v2.7 Complete</span></p>
+            </div>
+            <button onclick="openSettings()" class="w-10 h-10 rounded-full bg-bgLight flex items-center justify-center text-gray-600 hover:bg-gray-200 transition">
+                <i class="fa-solid fa-gear"></i>
+            </button>
         </div>
-        <button onclick="openSettings()" class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-gray-100 transition shadow-sm">
-            <i class="fa-solid fa-gear"></i>
-        </button>
     </header>
 
-    <main class="flex-1 overflow-y-auto no-scrollbar">
-        
-        <!-- TAB 1: 내 냉장고 -->
-        <div id="tab-fridge" class="tab-content active p-6">
-            
-            <!-- 사진 촬영 영역 -->
-            <div class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-3xl p-8 text-center mb-8 border border-emerald-100/50 shadow-sm relative overflow-hidden">
+    <main class="flex-1 overflow-y-auto no-scrollbar pb-24 relative bg-bgLight">
+        <div id="tab-fridge" class="p-5 fade-in block">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center mb-6 relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 w-24 h-24 bg-primary/10 rounded-full blur-2xl"></div>
+                <div class="absolute -left-4 -bottom-4 w-24 h-24 bg-secondary/20 rounded-full blur-2xl"></div>
                 <div class="relative z-10">
-                    <div class="w-16 h-16 bg-white text-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm text-2xl">
+                    <div class="w-16 h-16 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
                         <i class="fa-solid fa-camera"></i>
                     </div>
-                    <h2 class="text-lg font-bold text-gray-800 mb-1">냉장고 사진 촬영하기</h2>
-                    <p class="text-sm text-gray-500 mb-6">AI가 식재료를 자동으로 파악해 드립니다.</p>
-                    <button onclick="document.getElementById('cameraInput').click()" class="w-full bg-emerald-500 text-white font-bold py-4 rounded-2xl shadow-lg shadow-emerald-500/30 active:scale-95 transition flex justify-center items-center gap-2">
-                        <i class="fa-solid fa-expand"></i> 사진 선택 및 분석
-                    </button>
-                    <input type="file" id="cameraInput" class="hidden" accept="image/*" onchange="handleImageUpload(event)">
+                    <h2 class="text-lg font-bold text-gray-800 mb-1">냉장고 사진을 찍어주세요</h2>
+                    <p class="text-sm text-gray-500 mb-4">AI가 식재료를 자동으로 찾아 기록해 드립니다.</p>
+                    <label for="cameraInput" class="inline-flex items-center justify-center w-full bg-primary text-white font-bold py-3 px-4 rounded-xl shadow-md shadow-primary/30 active:scale-95 transition cursor-pointer">
+                        <i class="fa-solid fa-expand mr-2"></i> 사진 선택 및 분석
+                    </label>
+                    <input type="file" id="cameraInput" accept="image/*" onchange="handleImageUpload(event)">
+                </div>
+                <div id="aiProcessingOverlay" class="absolute inset-0 bg-white/90 backdrop-blur-sm z-20 hidden flex-col items-center justify-center">
+                    <div class="loader mb-3"></div>
+                    <p class="text-sm font-bold text-gray-700 animate-pulse">AI가 식재료를 분석 중입니다...</p>
                 </div>
             </div>
 
-            <!-- 재료 목록 영역 -->
-            <div class="bg-white rounded-3xl">
-                <div class="flex justify-between items-center mb-5 px-1">
-                    <h3 class="font-bold text-gray-800 flex items-center text-lg">
-                        <i class="fa-solid fa-box-open text-emerald-500 mr-2"></i> 보관 중인 재료
-                        <span id="ingCount" class="ml-2 text-sm bg-emerald-100 text-emerald-600 px-2 py-0.5 rounded-full">0</span>
-                    </h3>
-                    <button onclick="clearAllIngredients()" class="text-xs text-gray-400 font-medium hover:text-red-500 transition">전체삭제</button>
-                </div>
-                
-                <!-- 수동 추가 -->
-                <div class="flex gap-2 mb-5">
-                    <input type="text" id="manualInput" placeholder="재료 직접 입력 (예: 계란)" class="flex-1 bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition">
-                    <button onclick="addManualIngredient()" class="bg-gray-800 text-white px-5 rounded-xl text-sm font-bold active:scale-95 transition">추가</button>
-                </div>
+            <div id="imagePreviewContainer" class="hidden mb-6 rounded-2xl overflow-hidden shadow-sm border border-gray-100 relative group">
+                <img id="uploadedImage" src="" alt="냉장고 사진" class="w-full h-48 object-cover">
+                <button onclick="clearImage()" class="absolute top-2 right-2 w-8 h-8 bg-black/50 text-white rounded-full flex items-center justify-center backdrop-blur-md">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
 
-                <div id="ingredientsList" class="flex flex-wrap gap-2 min-h-[120px] content-start">
-                    <div id="emptyText" class="w-full flex flex-col items-center justify-center py-8 text-gray-300">
-                        <i class="fa-regular fa-face-frown-open text-4xl mb-3"></i>
-                        <p class="text-sm font-medium">냉장고가 텅 비었어요!</p>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-gray-800 flex items-center">
+                        <i class="fa-solid fa-box-open text-primary mr-2"></i> 보관 중인 식재료
+                        <span id="ingredientCount" class="ml-2 bg-gray-100 text-gray-600 text-xs py-0.5 px-2 rounded-full">0</span>
+                    </h3>
+                    <button onclick="clearAllIngredients()" class="text-xs text-red-400 hover:text-red-500 font-medium">전체삭제</button>
+                </div>
+                <div class="flex gap-2 mb-4">
+                    <input type="text" id="manualInput" placeholder="재료 직접 입력 (예: 계란)" class="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition">
+                    <button onclick="addManualIngredient()" class="bg-gray-800 text-white px-4 rounded-lg text-sm font-bold active:scale-95 transition">추가</button>
+                </div>
+                <div id="ingredientsList" class="flex flex-wrap gap-2 min-h-[100px] content-start">
+                    <div id="emptyState" class="w-full flex flex-col items-center justify-center py-6 text-gray-400">
+                        <i class="fa-regular fa-face-frown-open text-4xl mb-2"></i>
+                        <p class="text-sm">냉장고가 텅 비었어요!</p>
                     </div>
                 </div>
             </div>
-            
-            <button onclick="switchTab('recipe')" class="w-full mt-8 bg-gray-900 text-white font-bold py-4 rounded-2xl shadow-xl shadow-gray-900/20 flex items-center justify-center group active:scale-95 transition">
-                <span>이 재료들로 요리하러 가기</span>
-                <i class="fa-solid fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+            <button onclick="switchTab('recipe'); generateRecipes();" class="w-full mt-6 bg-gray-800 text-white font-bold py-3.5 rounded-xl shadow-lg flex items-center justify-center group active:scale-95 transition">
+                <span>이 재료들로 요리하러 가기 <i class="fa-solid fa-arrow-right ml-1"></i></span>
             </button>
         </div>
 
-        <!-- TAB 2: 레시피 추천 -->
-        <div id="tab-recipe" class="tab-content p-6">
-            <div class="mb-4 px-1">
-                <h2 class="text-2xl font-bold text-gray-800 mb-1">오늘 뭐 먹지? 👨‍🍳</h2>
-                <p class="text-sm text-gray-500">테마를 선택하고 레시피를 추천받으세요.</p>
-            </div>
-
-            <!-- 신규 기능: 테마 선택기 ✨ -->
+        <div id="tab-recipe" class="p-5 hidden fade-in">
             <div class="mb-6">
-                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2" id="themeSelector">
-                    <button onclick="selectTheme(this)" data-theme="상관없음" class="theme-btn active flex-shrink-0 bg-emerald-500 text-white px-4 py-2 rounded-full text-sm font-bold shadow-md shadow-emerald-500/30 transition-colors">상관없음</button>
-                    <button onclick="selectTheme(this)" data-theme="다이어트/건강식" class="theme-btn flex-shrink-0 bg-gray-50 border border-gray-200 text-gray-600 px-4 py-2 rounded-full text-sm font-bold transition-colors">🥗 건강식</button>
-                    <button onclick="selectTheme(this)" data-theme="매콤하고 자극적인" class="theme-btn flex-shrink-0 bg-gray-50 border border-gray-200 text-gray-600 px-4 py-2 rounded-full text-sm font-bold transition-colors">🌶️ 매운맛</button>
-                    <button onclick="selectTheme(this)" data-theme="10분 컷 초간단" class="theme-btn flex-shrink-0 bg-gray-50 border border-gray-200 text-gray-600 px-4 py-2 rounded-full text-sm font-bold transition-colors">⏱️ 초간단</button>
-                    <button onclick="selectTheme(this)" data-theme="술안주/야식" class="theme-btn flex-shrink-0 bg-gray-50 border border-gray-200 text-gray-600 px-4 py-2 rounded-full text-sm font-bold transition-colors">🍺 안주/야식</button>
-                </div>
+                <h2 class="text-xl font-bold text-gray-800 mb-2">오늘 뭐 먹지? 🤔</h2>
+                <p class="text-sm text-gray-500">현재 보관 중인 식재료를 활용한 최적의 레시피입니다.</p>
             </div>
-            
-            <button onclick="generateRecipes()" class="w-full bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-bold py-4 rounded-2xl shadow-xl shadow-emerald-500/30 flex items-center justify-center group active:scale-95 transition mb-6">
-                <i class="fa-solid fa-wand-magic-sparkles mr-2"></i> <span>AI 맞춤 레시피 생성 ✨</span>
+            <button id="generateRecipeBtn" onclick="generateRecipes()" class="w-full bg-gradient-to-r from-primary to-emerald-400 text-white font-bold py-3.5 rounded-xl shadow-md shadow-primary/30 flex items-center justify-center mb-6 active:scale-95 transition">
+                <i class="fa-solid fa-wand-magic-sparkles mr-2"></i> AI 레시피 생성하기
             </button>
-
             <div id="recipeLoading" class="hidden flex-col items-center justify-center py-10">
-                <div class="loader mb-4 w-10 h-10 border-4 border-gray-100 border-t-emerald-500"></div>
-                <p class="text-gray-500 text-sm font-medium animate-pulse">선택한 테마의 레시피를 찾고 있습니다...</p>
+                <div class="loader w-10 h-10 border-4 border-gray-200 border-t-primary mb-4"></div>
+                <p class="text-gray-600 font-medium">최고의 조합을 찾고 있어요...</p>
             </div>
-
-            <div id="recipeResults" class="space-y-5">
-                <div id="recipeEmpty" class="bg-gray-50 rounded-3xl p-10 text-center border border-gray-100">
-                    <i class="fa-solid fa-utensils text-4xl text-gray-300 mb-4"></i>
-                    <p class="text-gray-500 font-medium text-sm">위 버튼을 눌러 레시피를 생성하세요.</p>
+            <div id="recipeResults" class="space-y-4 pb-10">
+                <div id="recipeEmptyState" class="bg-white rounded-2xl p-8 text-center shadow-sm border border-gray-100">
+                    <i class="fa-solid fa-utensils text-4xl text-gray-300 mb-3"></i>
+                    <p class="text-gray-500 font-medium">버튼을 눌러 레시피를 추천받으세요.</p>
                 </div>
             </div>
         </div>
     </main>
 
-    <!-- Bottom Navigation -->
-    <nav class="fixed bottom-0 w-full max-w-[480px] bg-white border-t border-gray-100 flex justify-around items-center py-3 shadow-[0_-10px_30px_rgba(0,0,0,0.05)] z-40">
-        <button onclick="switchTab('fridge')" id="nav-fridge" class="flex flex-col items-center text-emerald-500 w-20 transition-colors">
-            <i class="fa-solid fa-box-open text-xl mb-1"></i>
-            <span class="text-[10px] font-bold">내 냉장고</span>
-        </button>
-        <button onclick="switchTab('recipe')" id="nav-recipe" class="flex flex-col items-center text-gray-400 hover:text-gray-600 w-20 transition-colors">
-            <i class="fa-solid fa-utensils text-xl mb-1"></i>
-            <span class="text-[10px] font-bold">레시피</span>
-        </button>
-    </nav>
-
-    <!-- Settings Modal -->
-    <div id="settingsModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-6 opacity-0 transition-opacity duration-300">
-        <div class="bg-white w-full max-w-sm rounded-3xl p-7 shadow-2xl transform scale-95 transition-transform duration-300 flex flex-col max-h-[90vh]" id="settingsContent">
-            <div class="flex justify-between items-center mb-4 shrink-0">
-                <h3 class="font-bold text-lg text-gray-800"><i class="fa-solid fa-key text-emerald-500 mr-2"></i>시스템 설정</h3>
-                <button onclick="closeSettings()" class="text-gray-400 hover:text-gray-600 transition"><i class="fa-solid fa-xmark text-xl"></i></button>
+    <nav class="absolute bottom-0 w-full bg-white border-t border-gray-200 px-6 py-3 pb-8 shadow-[0_-10px_20px_rgba(0,0,0,0.03)] z-20">
+        <div class="flex justify-between items-center relative">
+            <button onclick="switchTab('fridge')" id="nav-fridge" class="flex flex-col items-center flex-1 text-primary transition">
+                <i class="fa-solid fa-box-open text-xl mb-1"></i>
+                <span class="text-[10px] font-bold">내 냉장고</span>
+            </button>
+            <div class="relative -top-8 flex-1 flex justify-center">
+                <button onclick="document.getElementById('cameraInput').click()" class="w-14 h-14 bg-gray-800 text-white rounded-full flex items-center justify-center shadow-lg shadow-gray-800/30 border-4 border-white active:scale-90 transition transform">
+                    <i class="fa-solid fa-plus text-xl"></i>
+                </button>
             </div>
-            
-            <div class="overflow-y-auto pr-2 pb-2">
-                <div class="bg-blue-50 p-4 rounded-xl mb-6">
-                    <p class="text-xs text-blue-800 leading-relaxed font-medium">
-                        현재 사용자님의 최신 전용 API 키(AQ 형식)가 소스에 완벽하게 내장되어 있습니다. 추가 수정이 필요할 때만 입력해주세요. <strong class="text-emerald-600">(v2.6 클린 버전)</strong>
-                    </p>
-                </div>
-
-                <label class="block text-xs font-bold text-gray-500 mb-2">Google Gemini API Key</label>
-                <input type="text" id="apiKeyInput" placeholder="AQ.Ab8RN6..." class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm mb-4 outline-none focus:ring-2 focus:ring-emerald-500 transition break-all">
-            </div>
-            
-            <button onclick="saveApiKey()" class="shrink-0 w-full bg-emerald-500 text-white font-bold py-4 rounded-xl active:scale-95 transition shadow-lg shadow-emerald-500/30 mt-2">
-                설정 저장 및 새로고침
+            <button onclick="switchTab('recipe')" id="nav-recipe" class="flex flex-col items-center flex-1 text-gray-400 transition hover:text-gray-600">
+                <i class="fa-solid fa-utensils text-xl mb-1"></i>
+                <span class="text-[10px] font-bold">레시피</span>
             </button>
         </div>
-    </div>
+    </nav>
+    <div id="toast-container"></div>
 
-    <!-- 신규 기능: 대체 재료 모달 ✨ -->
-    <div id="substituteModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[150] hidden flex items-center justify-center p-6 opacity-0 transition-opacity duration-300">
-        <div class="bg-white w-full max-w-sm rounded-3xl p-7 shadow-2xl transform scale-95 transition-transform duration-300" id="substituteContent">
+    <div id="settingsModal" class="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-5 opacity-0">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl transform transition-transform scale-95" id="settingsModalContent">
             <div class="flex justify-between items-center mb-4">
-                <h3 class="font-bold text-lg text-gray-800"><i class="fa-solid fa-wand-magic-sparkles text-emerald-500 mr-2"></i>대체 재료 AI 코칭</h3>
-                <button onclick="closeSubstituteModal()" class="text-gray-400 hover:text-gray-600 transition"><i class="fa-solid fa-xmark text-xl"></i></button>
+                <h3 class="font-bold text-lg text-gray-800"><i class="fa-solid fa-key text-primary mr-2"></i>API 키 설정</h3>
+                <button onclick="closeSettings()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
             </div>
-            <div class="bg-emerald-50 p-5 rounded-2xl mb-2 min-h-[80px] flex items-center justify-center">
-                <div id="substituteLoading" class="loader w-6 h-6 border-2 border-emerald-200 border-t-emerald-500"></div>
-                <p class="text-sm text-gray-800 leading-relaxed font-medium hidden" id="substituteAnswer"></p>
-            </div>
-            <button onclick="closeSubstituteModal()" class="w-full mt-5 bg-gray-900 text-white font-bold py-3.5 rounded-xl active:scale-95 transition">확인</button>
+            <p class="text-xs text-gray-500 mb-4 leading-relaxed">구글 AI Studio에서 발급받은 신형 AQ 키를 아래에 입력해 주세요.</p>
+            <input type="text" id="apiKeyInput" placeholder="AQ.Ab8RN6..." class="w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition mb-4">
+            <button onclick="saveApiKey()" class="w-full bg-primary text-white font-bold py-3 rounded-xl active:scale-95 transition">설정 저장 및 새로고침</button>
         </div>
     </div>
 </div>
 
-<!-- AI Loading Overlay -->
-<div id="aiLoadingOverlay" class="fixed inset-0 bg-white/90 backdrop-blur-sm z-[200] hidden flex-col items-center justify-center">
-    <div class="loader w-12 h-12 border-4 border-gray-200 border-t-emerald-500 mb-4"></div>
-    <p class="text-gray-800 font-bold text-lg">AI 비전 분석 중...</p>
-    <p class="text-gray-500 text-sm mt-2 animate-pulse">식재료를 찾아내고 있습니다</p>
-</div>
-
-<!-- Toast Container -->
-<div id="toast-container" class="fixed bottom-24 left-1/2 transform -translate-x-1/2 z-[150] flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
-
 <script>
-    // --- 환경 판별 ---
-    const IS_CANVAS = window.location.hostname.includes("googleusercontent.com") || window.location.hostname === "";
-
-    // --- 핵심 설정 ---
-    const DEFAULT_API_KEY = "AQ.Ab8RN6Iv7DxdRxuj7zMl70MGC1JvctyLmrnZUaOVE5xXCaGL9Q"; 
+    const MODEL_NAME = "gemini-1.5-flash"; // ✅ 정식 모델 확정
     let ingredients = [];
-    let currentTheme = "상관없음";
 
-    // --- API 키 관리 ---
-    function getApiKey() {
-        if (IS_CANVAS) return ""; 
-        return localStorage.getItem('gemini_key') || DEFAULT_API_KEY;
+    function getEffectiveApiKey() {
+        // ✅ AQ 키를 강제로 삭제하던 악성 필터 로직 완벽 제거!
+        return localStorage.getItem('gemini_api_key') || "";
     }
 
-    // --- 🚀 스마트 폴백(Auto-Fallback) 엔진 ---
-    async function callGemini(payload) {
-        let apiKey = getApiKey();
-        
-        const modelsToTry = IS_CANVAS 
-            ? ["gemini-2.5-flash-preview-09-2025"] 
-            : ["gemini-1.5-flash", "gemini-1.5-pro"];
-        
-        let lastErrorMessage = "";
-
-        for (let model of modelsToTry) {
-            try {
-                console.log(`[API 통신 시도] ${model} 모델 사용...`);
-                
-                let url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-                const headers = { 'Content-Type': 'application/json' };
-
-                if (IS_CANVAS) {
-                    url += `?key=${apiKey}`;
-                } else if (apiKey) {
-                    if (apiKey.startsWith("AQ")) {
-                        headers['x-goog-api-key'] = apiKey;
-                    } else {
-                        url += `?key=${apiKey}`;
-                    }
-                }
-
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: headers,
-                    body: JSON.stringify(payload)
-                });
-                
-                const result = await response.json();
-                
-                if (result.error) {
-                    if (result.error.code === 404 || result.error.message.includes("not found")) {
-                        console.warn(`[404 에러 통과] ${model} 모델을 찾을 수 없음. 다음 모델로 전환합니다.`);
-                        lastErrorMessage = result.error.message;
-                        continue;
-                    }
-                    throw new Error(result.error.message);
-                }
-                
-                console.log(`[통신 성공] ${model} 모델 적용 완료.`);
-                return result; 
-                
-            } catch (error) {
-                lastErrorMessage = error.message;
-                if (!error.message.includes("Failed to fetch")) {
-                    continue; 
-                }
-                throw error;
-            }
-        }
-        throw new Error(`[API 통신 실패] 권한이 거부되었거나 모델을 찾을 수 없습니다.\n(상세 에러: ${lastErrorMessage})`);
-    }
-
-    // --- 초기화 ---
     window.onload = () => {
         renderIngredients();
-        
         document.getElementById('manualInput').addEventListener('keypress', function (e) {
             if (e.key === 'Enter') addManualIngredient();
         });
     };
 
-    // --- UI/UX 유틸리티 ---
-    function showToast(message) {
-        const container = document.getElementById('toast-container');
-        const toast = document.createElement('div');
-        toast.className = 'bg-gray-800 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium text-center opacity-0 transform translate-y-4 transition-all duration-300';
-        toast.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400 mr-2"></i>${message}`;
-        container.appendChild(toast);
-        
-        requestAnimationFrame(() => {
-            toast.classList.remove('opacity-0', 'translate-y-4');
-        });
-        
-        setTimeout(() => {
-            toast.classList.add('opacity-0', '-translate-y-4');
-            setTimeout(() => toast.remove(), 300);
-        }, 2500);
+    function openSettings() {
+        const modal = document.getElementById('settingsModal');
+        const content = document.getElementById('settingsModalContent');
+        document.getElementById('apiKeyInput').value = getEffectiveApiKey();
+        modal.classList.remove('hidden');
+        void modal.offsetWidth;
+        modal.classList.remove('opacity-0');
+        content.classList.remove('scale-95');
     }
 
-    function switchTab(tabName) {
-        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-        document.getElementById(`tab-${tabName}`).classList.add('active');
+    function closeSettings() {
+        const modal = document.getElementById('settingsModal');
+        const content = document.getElementById('settingsModalContent');
+        modal.classList.add('opacity-0');
+        content.classList.add('scale-95');
+        setTimeout(() => modal.classList.add('hidden'), 200);
+    }
 
-        const navFridge = document.getElementById('nav-fridge');
-        const navRecipe = document.getElementById('nav-recipe');
-
-        if (tabName === 'fridge') {
-            navFridge.className = "flex flex-col items-center text-emerald-500 w-20 transition-colors";
-            navRecipe.className = "flex flex-col items-center text-gray-400 hover:text-gray-600 w-20 transition-colors";
+    function saveApiKey() {
+        const val = document.getElementById('apiKeyInput').value.trim();
+        if (val) {
+            localStorage.setItem('gemini_api_key', val);
+            showToast("API 키가 안전하게 저장되었습니다.");
         } else {
-            navFridge.className = "flex flex-col items-center text-gray-400 hover:text-gray-600 w-20 transition-colors";
-            navRecipe.className = "flex flex-col items-center text-emerald-500 w-20 transition-colors";
+            localStorage.removeItem('gemini_api_key');
+            showToast("저장된 키가 삭제되었습니다.");
+        }
+        closeSettings();
+        setTimeout(() => location.reload(), 500);
+    }
+
+    function safelyParseJSON(jsonString) {
+        try {
+            let cleanString = jsonString.replace(/```json/g, '').replace(/```/g, '').trim();
+            return JSON.parse(cleanString);
+        } catch (e) {
+            return null;
         }
     }
 
-    function selectTheme(button) {
-        document.querySelectorAll('.theme-btn').forEach(btn => {
-            btn.className = "theme-btn flex-shrink-0 bg-gray-50 border border-gray-200 text-gray-600 px-4 py-2 rounded-full text-sm font-bold transition-colors";
-        });
-        button.className = "theme-btn active flex-shrink-0 bg-emerald-500 text-white px-4 py-2 rounded-full text-sm font-bold shadow-md shadow-emerald-500/30 transition-colors";
-        currentTheme = button.dataset.theme;
+    function showToast(message) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = `<i class="fa-solid fa-circle-info mr-2"></i>${message}`;
+        container.appendChild(toast);
+        setTimeout(() => { if(toast.parentElement) toast.remove(); }, 3000);
     }
 
-    // --- 식재료 관리 로직 ---
+    function switchTab(tabName) {
+        document.getElementById('tab-fridge').classList.add('hidden');
+        document.getElementById('tab-recipe').classList.add('hidden');
+        document.getElementById('nav-fridge').className = "flex flex-col items-center flex-1 text-gray-400 transition hover:text-gray-600";
+        document.getElementById('nav-recipe').className = "flex flex-col items-center flex-1 text-gray-400 transition hover:text-gray-600";
+        if (tabName === 'fridge') {
+            document.getElementById('tab-fridge').classList.remove('hidden');
+            document.getElementById('nav-fridge').className = "flex flex-col items-center flex-1 text-primary transition";
+        } else {
+            document.getElementById('tab-recipe').classList.remove('hidden');
+            document.getElementById('nav-recipe').className = "flex flex-col items-center flex-1 text-primary transition";
+        }
+    }
+
     function renderIngredients() {
         const list = document.getElementById('ingredientsList');
-        const emptyText = document.getElementById('emptyText');
-        const countBadge = document.getElementById('ingCount');
+        const emptyState = document.getElementById('emptyState');
+        document.getElementById('ingredientCount').innerText = ingredients.length;
         
-        list.innerHTML = '';
-        countBadge.innerText = ingredients.length;
-
+        Array.from(list.children).forEach(child => { if (child.id !== 'emptyState') child.remove(); });
         if (ingredients.length === 0) {
-            emptyText.classList.remove('hidden');
-            list.appendChild(emptyText);
+            emptyState.style.display = 'flex';
         } else {
-            emptyText.classList.add('hidden');
+            emptyState.style.display = 'none';
             ingredients.forEach((item, index) => {
                 const tag = document.createElement('div');
-                tag.className = 'bg-emerald-50 border border-emerald-100 text-emerald-700 px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 fade-in';
-                tag.innerHTML = `
-                    <span>${item}</span>
-                    <button onclick="removeIngredient(${index})" class="text-emerald-400 hover:text-emerald-600 transition focus:outline-none">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                `;
+                tag.className = 'bg-primary/10 border border-primary/20 text-primaryDark px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-2 fade-in';
+                tag.innerHTML = `<span>${item}</span><button onclick="removeIngredient(${index})" class="text-primary/50 hover:text-primary transition"><i class="fa-solid fa-xmark"></i></button>`;
                 list.appendChild(tag);
             });
         }
@@ -345,9 +261,9 @@
             if(!ingredients.includes(val)) {
                 ingredients.push(val);
                 renderIngredients();
-                showToast(`'${val}' 재료가 추가되었습니다.`);
+                showToast(`'${val}' 추가됨`);
             } else {
-                showToast(`'${val}'(은)는 이미 등록되어 있습니다.`);
+                showToast(`'${val}'(은)는 이미 있습니다.`);
             }
             input.value = '';
         }
@@ -357,153 +273,106 @@
         const removed = ingredients[index];
         ingredients.splice(index, 1);
         renderIngredients();
-        showToast(`'${removed}' 삭제되었습니다.`);
+        showToast(`'${removed}' 삭제됨`);
     }
 
     function clearAllIngredients() {
         if(ingredients.length === 0) return;
-        if(confirm("등록된 모든 식재료를 삭제하시겠습니까?")) {
-            ingredients = [];
-            renderIngredients();
-            showToast("냉장고를 깨끗하게 비웠습니다.");
-        }
+        ingredients = [];
+        renderIngredients();
+        showToast("모든 식재료가 삭제되었습니다.");
     }
 
-    function safelyParseJSON(jsonString) {
-        try {
-            let cleanString = jsonString.replace(/```json/g, '').replace(/```/g, '').trim();
-            return JSON.parse(cleanString);
-        } catch (e) {
-            console.error("JSON 파싱 실패:", e, jsonString);
-            return null;
-        }
-    }
-
-    // --- 📷 사진 분석 로직 ---
     async function handleImageUpload(event) {
         const file = event.target.files[0];
         if (!file) return;
-
-        const overlay = document.getElementById('aiLoadingOverlay');
-        overlay.classList.remove('hidden');
-        overlay.classList.add('flex');
-
         const reader = new FileReader();
         reader.onload = async (e) => {
-            try {
-                const base64Data = e.target.result.split(',')[1];
-                const mimeType = file.type;
-
-                const payload = {
-                    contents: [
-                        {
-                            role: "user",
-                            parts: [
-                                { text: "이 사진은 냉장고 내부 또는 식재료 사진입니다. 사진에 보이는 식재료들의 이름을 파악해주세요. 결과는 오직 JSON 형식으로만 응답해줘. 예시: {\"ingredients\": [\"사과\", \"대파\", \"계란\"]}" },
-                                {
-                                    inlineData: {
-                                        mimeType: mimeType,
-                                        data: base64Data
-                                    }
-                                }
-                            ]
-                        }
-                    ],
-                    generationConfig: {
-                        responseMimeType: "application/json",
-                        responseSchema: {
-                            type: "OBJECT",
-                            properties: {
-                                ingredients: {
-                                    type: "ARRAY",
-                                    items: { type: "STRING" }
-                                }
-                            }
-                        }
-                    }
-                };
-
-                const result = await callGemini(payload);
-                
-                if (result.candidates && result.candidates.length > 0) {
-                    const jsonText = result.candidates[0].content.parts[0].text;
-                    const parsed = safelyParseJSON(jsonText);
-                    
-                    if (parsed && parsed.ingredients && parsed.ingredients.length > 0) {
-                        let addedCount = 0;
-                        parsed.ingredients.forEach(item => {
-                            if(!ingredients.includes(item)) {
-                                ingredients.push(item);
-                                addedCount++;
-                            }
-                        });
-                        renderIngredients();
-                        if(addedCount > 0) {
-                            showToast(`AI가 ${addedCount}개의 재료를 발견했습니다!`);
-                        } else {
-                            showToast("이미 등록된 재료들입니다.");
-                        }
-                    } else {
-                        showToast("사진에서 식재료를 명확히 찾지 못했습니다.");
-                    }
-                } else {
-                    throw new Error("올바른 응답을 받지 못했습니다.");
-                }
-            } catch (error) {
-                console.error("분석 중 에러 발생:", error);
-                
-                if(error.message.includes("API 권한 오류") || error.message.includes("API 통신 실패")) {
-                    openSettings(); 
-                    alert("⚠️ 구글 API 통신 중 오류가 발생했습니다.\n\n새로 등록하신 키에 권한 문제가 있거나, 올바르지 않을 수 있습니다.");
-                } else {
-                    alert("사진 분석 중 오류가 발생했습니다: \n" + error.message);
-                }
-            } finally {
-                overlay.classList.add('hidden');
-                overlay.classList.remove('flex');
-                document.getElementById('cameraInput').value = '';
-            }
+            document.getElementById('uploadedImage').src = e.target.result;
+            document.getElementById('imagePreviewContainer').classList.remove('hidden');
+            await processImageWithAI(e.target.result);
         };
-        
-        reader.onerror = () => {
-            alert("파일을 읽는 중 오류가 발생했습니다.");
-            overlay.classList.add('hidden');
-            overlay.classList.remove('flex');
-        };
-        
         reader.readAsDataURL(file);
     }
 
-    // --- 🍳 레시피 생성 로직 ---
+    function clearImage() {
+        document.getElementById('uploadedImage').src = '';
+        document.getElementById('imagePreviewContainer').classList.add('hidden');
+        document.getElementById('cameraInput').value = '';
+    }
+
+    async function processImageWithAI(dataUrl) {
+        const currentKey = getEffectiveApiKey();
+        if(!currentKey) {
+            showToast("우측 상단 ⚙️ 설정을 눌러 API 키를 먼저 입력해주세요!");
+            clearImage();
+            return;
+        }
+        const overlay = document.getElementById('aiProcessingOverlay');
+        overlay.classList.remove('hidden');
+        try {
+            const base64Data = dataUrl.split(',')[1];
+            const mimeType = dataUrl.substring(dataUrl.indexOf(':') + 1, dataUrl.indexOf(';'));
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${currentKey}`;
+            
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: "이 사진은 냉장고 내부 식재료 사진입니다. 보이는 식재료들의 이름을 파악하여 JSON 배열 형식으로만 출력하세요." },
+                        { inlineData: { mimeType: mimeType, data: base64Data } }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: { detectedIngredients: { type: "ARRAY", items: { type: "STRING" } } }
+                    }
+                }
+            };
+            const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const result = await response.json();
+            if (result.error) throw new Error(result.error.message);
+            
+            if (result.candidates && result.candidates[0].content.parts[0].text) {
+                const parsed = safelyParseJSON(result.candidates[0].content.parts[0].text);
+                if (parsed && parsed.detectedIngredients) {
+                    let addedCount = 0;
+                    parsed.detectedIngredients.forEach(item => {
+                        if(!ingredients.includes(item)) { ingredients.push(item); addedCount++; }
+                    });
+                    renderIngredients();
+                    showToast(addedCount > 0 ? `AI가 ${addedCount}개의 식재료를 찾아냈습니다!` : "새로운 식재료를 찾지 못했습니다.");
+                }
+            }
+        } catch (error) {
+            console.error(error);
+            showToast("분석 실패: " + error.message);
+        } finally {
+            overlay.classList.add('hidden');
+            clearImage();
+        }
+    }
+
     async function generateRecipes() {
         if (ingredients.length === 0) {
-            showToast("냉장고에 재료를 먼저 등록해주세요!");
+            showToast("냉장고에 식재료를 먼저 등록해주세요!");
             switchTab('fridge');
             return;
         }
-
+        const btn = document.getElementById('generateRecipeBtn');
         const loading = document.getElementById('recipeLoading');
         const resultsContainer = document.getElementById('recipeResults');
-        const emptyState = document.getElementById('recipeEmpty');
-
-        loading.classList.remove('hidden');
-        loading.classList.add('flex');
-        resultsContainer.innerHTML = '';
-        if (emptyState) emptyState.style.display = 'none';
-
+        btn.disabled = true; btn.classList.add('opacity-70');
+        loading.classList.remove('hidden'); resultsContainer.innerHTML = '';
         try {
-            const themeText = currentTheme !== "상관없음" ? `요리 테마는 반드시 '${currentTheme}'에 맞춰서 추천해줘.` : "";
+            const currentKey = getEffectiveApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${currentKey}`;
+            const prompt = `재료 [${ingredients.join(', ')}]로 만들 수 있는 한국식 요리 레시피 3가지를 제안해줘.`;
             
-            const prompt = `현재 내가 가진 식재료는 다음과 같아: [${ingredients.join(', ')}]. 
-            이 재료들을 최대한 활용해서 만들 수 있는 실용적이고 맛있는 한국식 요리 레시피 3가지를 추천해줘.
-            ${themeText}
-            소금, 간장, 식용유 같은 아주 기본적인 양념은 있다고 가정해. 결과는 오직 JSON 형식으로만 반환해줘.`;
-
             const payload = {
                 contents: [{ role: "user", parts: [{ text: prompt }] }],
-                systemInstruction: {
-                    parts: [{ text: "너는 자취생과 직장인을 위한 '냉장고 파먹기' 전문 셰프야. 쉽고 현실적인 레시피를 제안해." }]
-                },
                 generationConfig: {
                     responseMimeType: "application/json",
                     responseSchema: {
@@ -526,208 +395,36 @@
                     }
                 }
             };
-
-            const result = await callGemini(payload);
-            
-            if (result.candidates && result.candidates.length > 0) {
-                const jsonText = result.candidates[0].content.parts[0].text;
-                const parsed = safelyParseJSON(jsonText);
-                
-                if(parsed && parsed.recipes) {
-                    renderRecipeCards(parsed.recipes);
-                    showToast(`✨ ${currentTheme !== '상관없음' ? currentTheme : '맞춤'} 레시피가 준비되었습니다!`);
-                } else {
-                    throw new Error("레시피 데이터를 해석할 수 없습니다.");
-                }
+            const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const result = await response.json();
+            if (result.error) throw new Error(result.error.message);
+            if (result.candidates) {
+                const parsed = safelyParseJSON(result.candidates[0].content.parts[0].text);
+                if(parsed && parsed.recipes) renderRecipeCards(parsed.recipes);
             }
         } catch (error) {
-            console.error(error);
-            
-            if(error.message.includes("API 통신 실패")) {
-                openSettings();
-                alert("⚠️ API 통신 오류입니다. 키 설정을 다시 확인해주세요.");
-                loading.classList.add('hidden');
-                loading.classList.remove('flex');
-                return;
-            }
-
-            resultsContainer.innerHTML = `
-                <div class="bg-red-50 p-6 rounded-3xl text-center border border-red-100">
-                    <i class="fa-solid fa-circle-exclamation text-3xl text-red-400 mb-3"></i>
-                    <p class="text-red-600 text-sm font-bold mb-4">레시피를 불러오지 못했습니다.</p>
-                    <button onclick="generateRecipes()" class="text-sm bg-white px-5 py-2.5 rounded-xl shadow-sm text-gray-700 font-bold border border-gray-200 active:scale-95 transition">다시 시도하기</button>
-                </div>
-            `;
+            resultsContainer.innerHTML = `<div class="bg-red-50 p-4 rounded-xl text-center text-red-500 text-sm font-bold">호출 실패: ${error.message}</div>`;
         } finally {
+            btn.disabled = false; btn.classList.remove('opacity-70');
             loading.classList.add('hidden');
-            loading.classList.remove('flex');
         }
-    }
-
-    // --- ✨ 신규 기능: 대체 재료 AI 코칭 로직 ---
-    async function askSubstitute(recipeName, missingIng) {
-        const modal = document.getElementById('substituteModal');
-        const content = document.getElementById('substituteContent');
-        const loading = document.getElementById('substituteLoading');
-        const answerText = document.getElementById('substituteAnswer');
-
-        // 모달 열기 및 로딩 표시
-        answerText.classList.add('hidden');
-        loading.classList.remove('hidden');
-        
-        modal.classList.remove('hidden');
-        requestAnimationFrame(() => {
-            modal.classList.remove('opacity-0');
-            content.classList.remove('scale-95');
-        });
-
-        try {
-            const prompt = `내가 '${recipeName}' 요리를 하려고 하는데 필수 재료인 '${missingIng}'(이)가 없어.
-            현재 내가 가진 재료는 [${ingredients.join(', ')}] 야.
-            이 중에서 '${missingIng}'를 대체할 만한 재료가 있을까?
-            없다면 기본 양념으로 해결할 방법이나, 아예 빼도 맛에 큰 지장이 없는지 알려줘.
-            아주 짧고 다정하게 1~2문장으로 한국어로 답변해줘.`;
-
-            const payload = {
-                contents: [{ role: "user", parts: [{ text: prompt }] }],
-                generationConfig: { temperature: 0.7 }
-            };
-
-            const result = await callGemini(payload);
-            const answer = result.candidates[0].content.parts[0].text;
-            
-            answerText.innerText = answer;
-            loading.classList.add('hidden');
-            answerText.classList.remove('hidden');
-            
-        } catch (error) {
-            loading.classList.add('hidden');
-            answerText.innerText = "대체 재료를 찾는 데 실패했습니다. 잠시 후 다시 시도해주세요.";
-            answerText.classList.remove('hidden');
-        }
-    }
-
-    function closeSubstituteModal() {
-        const modal = document.getElementById('substituteModal');
-        const content = document.getElementById('substituteContent');
-        
-        modal.classList.add('opacity-0');
-        content.classList.add('scale-95');
-        setTimeout(() => modal.classList.add('hidden'), 300);
     }
 
     function renderRecipeCards(recipes) {
         const container = document.getElementById('recipeResults');
         container.innerHTML = '';
-        
         recipes.forEach((recipe, index) => {
             const card = document.createElement('div');
-            card.className = 'bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden fade-in';
-            card.style.animationDelay = `${index * 0.15}s`;
-            
-            const stepsHtml = recipe.steps.map((step, i) => `
-                <li class="flex gap-4 mb-4 text-sm text-gray-700">
-                    <span class="flex-shrink-0 w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-xs mt-0.5">${i + 1}</span>
-                    <p class="leading-relaxed pt-0.5">${step}</p>
-                </li>
-            `).join('');
-
-            const ingredientsHtml = recipe.ingredientsNeeded.map(ing => {
-                const isOwned = ingredients.some(myIng => myIng.includes(ing) || ing.includes(myIng));
-                if (isOwned) {
-                    return `<span class="inline-block border text-xs px-2.5 py-1.5 rounded-lg mr-1.5 mb-1.5 bg-emerald-50 text-emerald-600 border-emerald-100 font-bold">${ing}</span>`;
-                } else {
-                    return `<button onclick="askSubstitute('${recipe.name}', '${ing}')" title="AI에게 대체 재료 물어보기" class="inline-block border text-xs px-2.5 py-1.5 rounded-lg mr-1.5 mb-1.5 bg-gray-50 text-gray-500 border-gray-200 font-medium hover:bg-gray-100 hover:border-gray-300 transition-colors active:scale-95 cursor-pointer">${ing} <i class="fa-solid fa-wand-magic-sparkles text-emerald-400 ml-1"></i></button>`;
-                }
-            }).join('');
-
+            card.className = 'bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden fade-in p-5';
+            const stepsHtml = recipe.steps.map((step, i) => `<li class="flex gap-2 mb-2 text-sm text-gray-700"><span class="bg-amber-100 text-amber-700 font-bold px-1.5 rounded text-xs h-5 flex items-center">${i+1}</span><p>${step}</p></li>`).join('');
             card.innerHTML = `
-                <div class="p-6 border-b border-gray-50">
-                    <div class="flex justify-between items-start mb-3">
-                        <h3 class="font-bold text-xl text-gray-800 pr-2">${recipe.name}</h3>
-                        <span class="bg-yellow-100 text-yellow-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap"><i class="fa-regular fa-clock mr-1"></i>${recipe.time}</span>
-                    </div>
-                    <p class="text-sm text-emerald-700 bg-emerald-50 px-4 py-3 rounded-xl mb-5 flex items-start gap-2 leading-relaxed">
-                        <i class="fa-solid fa-lightbulb mt-1 text-emerald-500"></i>
-                        <span>${recipe.reason}</span>
-                    </p>
-                    <div class="mb-1">
-                        <span class="text-xs font-bold text-gray-400 block mb-2">필요한 재료 (회색 버튼을 눌러 대체재 찾기 ✨)</span>
-                        <div>${ingredientsHtml}</div>
-                    </div>
-                </div>
-                
-                <button onclick="toggleRecipeSteps('recipe-steps-${index}', this)" class="w-full bg-gray-50 px-6 py-4 flex justify-between items-center text-sm font-bold text-gray-600 hover:bg-gray-100 transition-colors">
-                    <span>조리 과정 보기</span>
-                    <i class="fa-solid fa-chevron-down transition-transform duration-300"></i>
-                </button>
-                
-                <div id="recipe-steps-${index}" class="hidden p-6 bg-white border-t border-gray-50">
-                    <ol class="m-0 p-0 list-none">
-                        ${stepsHtml}
-                    </ol>
-                    <button class="mt-6 w-full bg-gray-900 text-white py-3.5 rounded-xl text-sm font-bold active:scale-95 transition-transform flex items-center justify-center gap-2 shadow-lg shadow-gray-900/20">
-                        <i class="fa-solid fa-check text-emerald-400"></i> 요리 완료
-                    </button>
-                </div>
+                <div class="flex justify-between items-start mb-2"><h3 class="font-bold text-lg text-gray-800">${recipe.name}</h3><span class="text-xs bg-gray-100 px-2 py-1 rounded text-gray-500">${recipe.time}</span></div>
+                <p class="text-xs text-emerald-600 bg-emerald-50 p-2 rounded mb-3">${recipe.reason}</p>
+                <div class="text-xs mb-3 font-medium text-gray-500">필요 재료: ${recipe.ingredientsNeeded.join(', ')}</div>
+                <ul class="list-none p-0 m-0 border-t pt-3">${stepsHtml}</ul>
             `;
             container.appendChild(card);
         });
-    }
-
-    function toggleRecipeSteps(id, btnElement) {
-        const content = document.getElementById(id);
-        const icon = btnElement.querySelector('i');
-        
-        if (content.classList.contains('hidden')) {
-            content.classList.remove('hidden');
-            icon.style.transform = 'rotate(180deg)';
-        } else {
-            content.classList.add('hidden');
-            icon.style.transform = 'rotate(0deg)';
-        }
-    }
-
-    // --- 설정 모달 로직 ---
-    function openSettings() {
-        const modal = document.getElementById('settingsModal');
-        const content = document.getElementById('settingsContent');
-        const input = document.getElementById('apiKeyInput');
-        
-        input.value = getApiKey();
-        
-        modal.classList.remove('hidden');
-        requestAnimationFrame(() => {
-            modal.classList.remove('opacity-0');
-            content.classList.remove('scale-95');
-        });
-    }
-
-    function closeSettings() {
-        const modal = document.getElementById('settingsModal');
-        const content = document.getElementById('settingsContent');
-        
-        modal.classList.add('opacity-0');
-        content.classList.add('scale-95');
-        
-        setTimeout(() => {
-            modal.classList.add('hidden');
-        }, 300);
-    }
-
-    function saveApiKey() {
-        const val = document.getElementById('apiKeyInput').value.trim();
-        if (val) {
-            localStorage.setItem('gemini_key', val);
-            showToast("API 설정이 저장되었습니다.");
-            setTimeout(() => {
-                location.reload(); 
-            }, 1000);
-        } else {
-            localStorage.removeItem('gemini_key');
-            showToast("기본 API 설정으로 복구되었습니다.");
-            closeSettings();
-        }
     }
 </script>
 </body>
