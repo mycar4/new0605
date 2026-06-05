@@ -42,7 +42,7 @@
         <div class="flex justify-between items-center">
             <div>
                 <h1 class="text-2xl font-black text-gray-800 tracking-tight">냉파 렌즈 <i class="fa-solid fa-lemon text-secondary"></i></h1>
-                <p class="text-xs text-gray-500 font-medium mt-1">AI가 분석하는 우리집 냉장고 <span class="inline-block ml-1 px-1.5 py-0.5 bg-primary/10 text-primary text-[10px] font-black rounded-md">v2.8 Fixed</span></p>
+                <p class="text-xs text-gray-500 font-medium mt-1">AI가 분석하는 우리집 냉장고 <span class="inline-block ml-1 px-1.5 py-0.5 bg-primary/10 text-primary text-[10px] font-black rounded-md">v2.9 CORS Fixed ✨</span></p>
             </div>
             <button onclick="openSettings()" class="w-10 h-10 rounded-full bg-bgLight flex items-center justify-center text-gray-600 hover:bg-gray-200 transition">
                 <i class="fa-solid fa-gear"></i>
@@ -313,8 +313,8 @@
             const base64Data = dataUrl.split(',')[1];
             const mimeType = dataUrl.substring(dataUrl.indexOf(':') + 1, dataUrl.indexOf(';'));
             
-            // ✅ [수정] 주소창에서 ?key= 를 완전히 제거하여 구글 보안 차단을 해제합니다.
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent`;
+            // ✅ [CORS 완벽 해결] 다시 브라우저 표준 전송 규격인 ?key= 방식으로 원복합니다.
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${currentKey}`;
             
             const payload = {
                 contents: [{
@@ -333,12 +333,11 @@
                 }
             };
             
-            // ✅ [수정] 구글 공식 규격에 맞춰 x-goog-api-key 헤더 금고 방식으로 키를 안전하게 숨겨 전송합니다.
+            // ✅ [CORS 완벽 해결] 브라우저 차단을 유발하는 커스텀 헤더를 완전히 제거합니다.
             const response = await fetch(apiUrl, { 
                 method: 'POST', 
                 headers: { 
-                    'Content-Type': 'application/json',
-                    'x-goog-api-key': currentKey
+                    'Content-Type': 'application/json'
                 }, 
                 body: JSON.stringify(payload) 
             });
@@ -378,8 +377,8 @@
         loading.classList.remove('hidden'); resultsContainer.innerHTML = '';
         try {
             const currentKey = getEffectiveApiKey();
-            // ✅ [수정] 레시피 생성 주소에서도 ?key= 를 제거합니다.
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent`;
+            // ✅ [CORS 완벽 해결] 레시피 생성 주소도 ?key= 방식으로 구조 동기화합니다.
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${currentKey}`;
             const prompt = `재료 [${ingredients.join(', ')}]로 만들 수 있는 한국식 요리 레시피 3가지를 제안해줘.`;
             
             const payload = {
@@ -407,12 +406,10 @@
                 }
             };
             
-            // ✅ [수정] 헤더 방식으로 전송 구조 동기화
             const response = await fetch(apiUrl, { 
                 method: 'POST', 
                 headers: { 
-                    'Content-Type': 'application/json',
-                    'x-goog-api-key': currentKey
+                    'Content-Type': 'application/json'
                 }, 
                 body: JSON.stringify(payload) 
             });
